@@ -247,11 +247,21 @@ Fixpoint getBound (e : Env) (x : nat) : option Typ :=
     match e, x with
     | (Empty), _ => None 
     | (EVar e' ty), x' => getBound e' x
-    | (EBound e' ty), x' => if x' =? 0 then 
+    (* The bound of an EBound lives in e', so it is shifted past the EBound, as getVar does
+       for term variables (and as the Haskell FSUB and Racket workloads do).
+       get_bound_no_shift returns it unshifted. *)
+    | (EBound e' ty), x' => (*! *)
+                            match (if x' =? 0 then Some ty else getBound e' (x' - 1)) with
+                            | Some ty' => Some (tshift 0 ty')
+                            | None => None
+                            end
+                            (*!! get_bound_no_shift *)
+                            (*!
+                            if x' =? 0 then 
                                 Some ty 
                             else 
                                 getBound e' (x' - 1)
-                                                
+                            *)
 end. 
 
 (* -- well-formedness -- *)
